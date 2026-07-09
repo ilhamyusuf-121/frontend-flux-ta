@@ -73,7 +73,7 @@ def evaluasi_status_baro(val):
 # =========================================================================
 # ENGINE CALLBACK PARSING DATA MQTT
 # =========================================================================
-def on_connect(client, userdata, flags, rc, properties=None): # Ditambahkan parameter properties agar compliant ke MQTTv5 jika diperlukan
+def on_connect(client, userdata, flags, rc, properties=None):
     if rc == 0:
         client.subscribe("edufarm/flux/master/co2_realtime")
         client.subscribe("edufarm/flux/master/dcdt_realtime")
@@ -93,7 +93,6 @@ def on_message(client, userdata, msg):
 
 @st.cache_resource(show_spinner=False)
 def start_mqtt_engine():
-    # REVISI CRITICAL 1: Menambahkan API Version VERSION1 agar kompatibel dengan pustaka Paho-MQTT v2.0+ di server Cloud
     mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION1, client_id=MQTT_CLIENT_ID, protocol=mqtt.MQTTv311)
     mqtt_client.username_pw_set(MQTT_USER, MQTT_PASS)
     mqtt_client.tls_set_context(mqtt.ssl.create_default_context())
@@ -229,18 +228,42 @@ if st.session_state["current_page"] == "Overview Indikator & Kontrol":
         mc1, mc2, mc3 = st.columns(3)
         with mc1:
             st.markdown("**🔒 Aktuator Katup & Vakum:**")
-            # REVISI CRITICAL 2: Menyederhanakan payload kirim manual menjadi murni biner string "1" atau "0" agar pas dengan pembongkar data_kontrol di ESP32 Valve
+            # REVISI FIXED: Membungkus kembali payload manual menjadi string JSON utuh agar sesuai dengan deserialization bawaan ESP32 di kampus
             if st.button("🔽 TUTUP KATUP (Vakum OFF)", key="btn_m_close", use_container_width=True):
-                global_client.publish(TOPIC_PUB_CMD_VALVE, "1")
-                st.toast("Perintah Tutup Katup Terkirim!", icon="🔒")
+                payload = {
+                    "label_lokasi": "Workshop",
+                    "label_nama Modul": "Modul_Actuator_Valve_Vaccum",
+                    "label_macAddr": "68:fe:71:87:47:c4",
+                    "data_kontrol": "1",
+                    "data_status": "OK",
+                    "data_berita": "Override Tutup Manual"
+                }
+                global_client.publish(TOPIC_PUB_CMD_VALVE, json.dumps(payload))
+                st.toast("Perintah Tutup Katup (JSON) Terkirim!", icon="🔒")
             if st.button("🔼 BUKA KATUP & FLUSH (Vakum ON)", key="btn_m_open", use_container_width=True):
-                global_client.publish(TOPIC_PUB_CMD_VALVE, "0")
-                st.toast("Perintah Buka Katup & Vakum Aktif Terkirim!", icon="💨")
+                payload = {
+                    "label_lokasi": "Workshop",
+                    "label_nama Modul": "Modul_Actuator_Valve_Vaccum",
+                    "label_macAddr": "68:fe:71:87:47:c4",
+                    "data_kontrol": "0",
+                    "data_status": "OK",
+                    "data_berita": "Override Buka/Flush Manual"
+                }
+                global_client.publish(TOPIC_PUB_CMD_VALVE, json.dumps(payload))
+                st.toast("Perintah Buka Katup & Vakum (JSON) Aktif Terkirim!", icon="💨")
         with mc2:
             st.markdown("**🌀 Kipas Sirkulasi PWM:**")
             pilihan_pwm = st.selectbox("Atur Kecepatan Putaran Kipas:", options=[0, 100, 200], format_func=lambda x: "Mati Total (PWM 0)" if x==0 else ("Kecepatan Rendah Homogen (PWM 100)" if x==100 else "Kecepatan Tinggi Flushing (PWM 200)"))
             if st.button("Kirim Sinyal PWM Kipas", key="btn_m_fan", use_container_width=True):
-                global_client.publish(TOPIC_PUB_CMD_FAN, str(pilihan_pwm))
+                payload = {
+                    "label_lokasi": "Workshop",
+                    "label_nama Modul": "Modul_Actuator_Fan",
+                    "label_macAddr": "68:fe:71:13:1d:14",
+                    "data_kontrol": str(pilihan_pwm),
+                    "data_status": "OK",
+                    "data_berita": "Override Kipas Manual"
+                }
+                global_client.publish(TOPIC_PUB_CMD_FAN, json.dumps(payload))
                 st.toast(f"Kipas diset ke PWM {pilihan_pwm}!", icon="🌀")
         with mc3:
             st.markdown("**⚙️ Manual Sampling & Stop Execution:**")
