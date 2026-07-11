@@ -93,7 +93,7 @@ def on_message(client, userdata, msg):
 
 @st.cache_resource(show_spinner=False)
 def start_mqtt_engine():
-    mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION1, client_id=MQTT_CLIENT_ID, protocol=mqtt.MQTTv311)
+    mqtt_client = mqtt.Client(client_id=MQTT_CLIENT_ID, protocol=mqtt.MQTTv311)
     mqtt_client.username_pw_set(MQTT_USER, MQTT_PASS)
     mqtt_client.tls_set_context(mqtt.ssl.create_default_context())
     mqtt_client.tls_insecure_set(True)
